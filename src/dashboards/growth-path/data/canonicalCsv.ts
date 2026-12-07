@@ -1,3 +1,4 @@
+import { splitCsvLine } from "../../../shared/csv.ts";
 import { detectFrequency, elapsedYears, parseIsoDate } from "../analytics/time";
 import type {
   CanonicalMarketRow,
@@ -75,33 +76,4 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
   }
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function splitCsvLine(line: string): string[] {
-  const values: string[] = [];
-  let current = "";
-  let quoted = false;
-
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    const next = line[index + 1];
-    if (char === '"' && quoted && next === '"') {
-      current += '"';
-      index += 1;
-      continue;
-    }
-    if (char === '"') {
-      quoted = !quoted;
-      continue;
-    }
-    if (char === "," && !quoted) {
-      values.push(current);
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-
-  values.push(current);
-  return values;
 }

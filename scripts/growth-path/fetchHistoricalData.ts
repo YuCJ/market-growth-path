@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildCanonicalSeries } from "../../src/dashboards/growth-path/data/pipeline/buildCanonicalSeries.ts";
@@ -8,6 +8,8 @@ import {
 } from "../../src/dashboards/growth-path/data/pipeline/csv.ts";
 import { validateSourceMarketRows } from "../../src/dashboards/growth-path/data/pipeline/validateMarketRows.ts";
 import { createAlphaVantageProvider } from "../../src/dashboards/growth-path/data/providers/alphaVantage.ts";
+import { loadDotEnv } from "../shared/env.ts";
+import { getUtcIsoWeekStartDate } from "../shared/snapshotDate.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const symbol = process.env.MARKET_DATA_SYMBOL ?? "VT";
@@ -20,7 +22,7 @@ const acquisitionDate =
     : new Date().toISOString().slice(0, 10);
 
 async function main(): Promise<void> {
-  await loadDotEnv();
+  await loadDotEnv(repoRoot);
 
   const apiKey = process.env.ALPHA_VANTAGE_API_KEY;
   if (!apiKey) {
@@ -75,37 +77,6 @@ async function main(): Promise<void> {
   console.log(`Wrote ${canonicalRows.length} canonical rows to ${canonicalPath}`);
 }
 
-async function loadDotEnv(): Promise<void> {
-  const envPath = resolve(repoRoot, ".env");
-  let contents = "";
-  try {
-    contents = await readFile(envPath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return;
-    }
-    throw error;
-  }
-
-  for (const line of contents.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) {
-      continue;
-    }
-
-    const separatorIndex = trimmed.indexOf("=");
-    if (separatorIndex === -1) {
-      continue;
-    }
-
-    const key = trimmed.slice(0, separatorIndex).trim();
-    const value = trimmed.slice(separatorIndex + 1).trim();
-    if (key && process.env[key] === undefined) {
-      process.env[key] = unquoteEnvValue(value);
-    }
-  }
-}
-
 async function writeAgentDocs({
   sourceDir,
   canonicalDir,
@@ -157,28 +128,6 @@ Each canonical file must keep one symbol/provider/frequency combination and clea
 `,
     "utf8",
   );
-}
-
-export function getUtcIsoWeekStartDate(date: Date): string {
-  const utcMidnight = Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate(),
-  );
-  const dayOfWeek = new Date(utcMidnight).getUTCDay();
-  const daysSinceMonday = (dayOfWeek + 6) % 7;
-  const monday = new Date(utcMidnight - daysSinceMonday * 24 * 60 * 60 * 1000);
-  return monday.toISOString().slice(0, 10);
-}
-
-function unquoteEnvValue(value: string): string {
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
-    return value.slice(1, -1);
-  }
-  return value;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

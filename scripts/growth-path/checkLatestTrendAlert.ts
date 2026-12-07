@@ -5,6 +5,7 @@ import { fitDeterministicTrend } from "../../src/dashboards/growth-path/analytic
 import type { DeterministicTrendResult, MarketObservation } from "../../src/dashboards/growth-path/analytics/types.ts";
 import { parseCanonicalCsv, prepareMarketSeries } from "../../src/dashboards/growth-path/data/canonicalCsv.ts";
 import { sendTextMessage } from "../../src/shared/telegram.ts";
+import { loadDotEnv, getRequiredEnv } from "../shared/env.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -19,7 +20,7 @@ type LatestTrendAlert = {
 };
 
 async function main(): Promise<void> {
-  await loadDotEnv();
+  await loadDotEnv(repoRoot);
 
   const symbol = process.env.MARKET_DATA_SYMBOL ?? "VT";
   const alertThresholdPercent = parseAlertThresholdPercent(
@@ -106,55 +107,6 @@ function formatLatestTrendAlert(alert: LatestTrendAlert): string {
     `Alert threshold: at or below +${formatNumber(alert.thresholdPercent)}%`,
     `Model A annualized trend return: ${formatPercent(alert.trend.annualizedTrendReturn)}`,
   ].join("\n");
-}
-
-async function loadDotEnv(): Promise<void> {
-  const envPath = resolve(repoRoot, ".env");
-  let contents = "";
-  try {
-    contents = await readFile(envPath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return;
-    }
-    throw error;
-  }
-
-  for (const line of contents.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) {
-      continue;
-    }
-
-    const separatorIndex = trimmed.indexOf("=");
-    if (separatorIndex === -1) {
-      continue;
-    }
-
-    const key = trimmed.slice(0, separatorIndex).trim();
-    const value = trimmed.slice(separatorIndex + 1).trim();
-    if (key && process.env[key] === undefined) {
-      process.env[key] = unquoteEnvValue(value);
-    }
-  }
-}
-
-function getRequiredEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-  return value;
-}
-
-function unquoteEnvValue(value: string): string {
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
-    return value.slice(1, -1);
-  }
-  return value;
 }
 
 function formatNumber(value: number): string {

@@ -4,7 +4,7 @@ import {
   parseAlertThresholdPercent,
   shouldSendLatestTrendAlert,
 } from "../../scripts/growth-path/checkLatestTrendAlert";
-import { getUtcIsoWeekStartDate } from "../../scripts/growth-path/fetchHistoricalData";
+import { getUtcIsoWeekStartDate } from "../../scripts/shared/snapshotDate";
 import { buildCanonicalSeries } from "../../src/dashboards/growth-path/data/pipeline/buildCanonicalSeries";
 import { canonicalRowsToCsv, sourceRowsToCsv } from "../../src/dashboards/growth-path/data/pipeline/csv";
 import { validateSourceMarketRows } from "../../src/dashboards/growth-path/data/pipeline/validateMarketRows";

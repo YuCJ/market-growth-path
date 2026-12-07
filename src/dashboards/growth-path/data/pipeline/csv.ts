@@ -1,15 +1,4 @@
-type CsvValue = string | number;
-
-export function toCsv<T extends Record<string, CsvValue>>(
-  rows: T[],
-  columns: readonly (keyof T)[],
-): string {
-  const header = columns.map(String).join(",");
-  const body = rows.map((row) =>
-    columns.map((column) => escapeCsvValue(row[column])).join(","),
-  );
-  return [header, ...body].join("\n") + "\n";
-}
+import { toCsv } from "../../../../shared/csv.ts";
 
 export function sourceRowsToCsv(
   rows: {
@@ -58,19 +47,3 @@ export function canonicalRowsToCsv(
     "source_field",
   ]);
 }
-
-function escapeCsvValue(value: CsvValue): string {
-  const raw = typeof value === "number" ? formatNumber(value) : value;
-  if (/[",\n\r]/.test(raw)) {
-    return `"${raw.replaceAll('"', '""')}"`;
-  }
-  return raw;
-}
-
-function formatNumber(value: number): string {
-  if (Number.isInteger(value)) {
-    return String(value);
-  }
-  return value.toFixed(6).replace(/\.?0+$/, "");
-}
-
