@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "markets": {
+    "us": {
+      "zone": "extreme",
+      "stocksBelowBonds": true
+    },
+    "developed-ex-us": {
+      "zone": "normal",
+      "stocksBelowBonds": null
+    },
+    "uk": {
+      "zone": "normal",
+      "stocksBelowBonds": false
+    },
+    "japan": {
+      "zone": "normal",
+      "stocksBelowBonds": false
+    },
+    "canada": {
+      "zone": "pricey",
+      "stocksBelowBonds": false
+    }
+  },
+  "staleSourceIds": []
+}
