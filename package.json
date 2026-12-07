@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "data:fetch:history": "node --experimental-strip-types scripts/growth-path/fetchHistoricalData.ts",
     "data:alert:latest-trend": "vite-node --script scripts/growth-path/checkLatestTrendAlert.ts",
+    "data:valuation:fetch": "node --experimental-strip-types scripts/valuation/fetchValuationData.ts",
+    "data:valuation:alert": "node --experimental-strip-types scripts/valuation/checkValuationAlerts.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -30,6 +32,7 @@
     "typescript": "^6.0.3",
     "vite": "^8.0.16",
     "vite-node": "^6.0.0",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.8",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

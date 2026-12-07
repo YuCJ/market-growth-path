@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         index: resolve(root, "index.html"),
         "growth-path": resolve(root, "growth-path/index.html"),
+        valuation: resolve(root, "valuation/index.html"),
       },
     },
   },

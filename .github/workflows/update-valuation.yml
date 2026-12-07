@@ -1,0 +1,83 @@
+name: Update valuation data
+
+on:
+  schedule:
+    # An hour after the growth path update, so the two rarely push at once.
+    - cron: "30 7 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  # Needed to start the Pages deploy after pushing new data.
+  actions: write
+
+concurrency:
+  group: update-valuation
+  cancel-in-progress: false
+
+jobs:
+  update:
+    timeout-minutes: 10
+    name: Fetch valuation data and alert
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Each source is fetched separately and whatever arrived is saved even
+      # when another source fails; the last step marks the run failed.
+      - name: Fetch P/E, bond yields and CAPE
+        id: fetch
+        continue-on-error: true
+        run: npm run data:valuation:fetch
+        env:
+          VALUATION_SNAPSHOT_KIND: automated
+
+      - name: Send valuation alerts
+        id: alert
+        continue-on-error: true
+        timeout-minutes: 2
+        run: npm run data:valuation:alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VALUATION_DASHBOARD_URL: ${{ vars.VALUATION_DASHBOARD_URL }}
+
+      - name: Validate
+        run: npm test
+
+      # A push made with GITHUB_TOKEN does not start the deploy workflow's
+      # push trigger, but a workflow_dispatch does, so start it explicitly
+      # and only when new data was pushed.
+      - name: Commit dataset changes and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "yucj"
+          git config user.email "nakts0123@gmail.com"
+          git add data/valuation
+          if git diff --cached --quiet; then
+            echo "No valuation data changes to commit."
+          else
+            git commit -m "chore(data): update weekly valuation data"
+            # The growth path workflow may have pushed in the meantime.
+            git pull --rebase
+            git push
+            gh workflow run deploy-pages.yml --ref master
+          fi
+
+      - name: Fail when a source or the alert failed
+        if: steps.fetch.outcome == 'failure' || steps.alert.outcome == 'failure'
+        run: |
+          echo "fetch: ${{ steps.fetch.outcome }}, alert: ${{ steps.alert.outcome }}"
+          exit 1
