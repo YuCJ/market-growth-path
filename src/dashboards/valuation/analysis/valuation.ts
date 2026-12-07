@@ -15,6 +15,9 @@ export const ZONE_LABEL: Record<Zone, string> = {
   extreme: "離譜",
 };
 
+/** Shown in place of a zone while a market's own record is shorter than MIN_HISTORY_YEARS. */
+export const INSUFFICIENT_HISTORY_LABEL = "歷史不足";
+
 /**
  * Zones by where today's value sits in the market's own history:
  * at or below the 20th percentile is cheap, above the 90th is extreme.
@@ -22,13 +25,12 @@ export const ZONE_LABEL: Record<Zone, string> = {
 export const PERCENTILE_ZONE_BOUNDS = { cheap: 0.2, normal: 0.7, pricey: 0.9 } as const;
 
 /**
- * Used until a market has MIN_PE_HISTORY_YEARS of its own P/E history. These
- * come from long-run S&P 500 trailing P/E ranges, so they treat every market
- * as if it were the US and only roughly fit iShares' P/E method.
+ * Markets other than the US get no zone until their own record spans this
+ * long. Each country's normal P/E and P/B differ with its mix of industries,
+ * so a fixed threshold borrowed from another market would light the same zone
+ * every week for structural reasons.
  */
-export const PROVISIONAL_PE_BOUNDS = { cheap: 13, normal: 20, pricey: 25 } as const;
-
-export const MIN_PE_HISTORY_YEARS = 5;
+export const MIN_HISTORY_YEARS = 5;
 
 /** How old each source's latest value may be before the page and alerts call it stale. */
 export const STALE_AFTER_DAYS = {
@@ -46,8 +48,16 @@ export type ZoneBasis =
       percentile: number;
       historyStart: string;
     }
-  | { kind: "pe-percentile"; percentile: number; historyYears: number }
-  | { kind: "pe-fixed"; historyYears: number };
+  | {
+      kind: "own-history";
+      /** Average of the P/E and P/B percentiles, or the P/E one alone when P/B history is too short. */
+      percentile: number;
+      pePercentile: number;
+      /** Null when the market's P/B record is shorter than MIN_HISTORY_YEARS. */
+      pbPercentile: number | null;
+      historyYears: number;
+    }
+  | { kind: "insufficient-history"; historyYears: number };
 
 export type MarketStatus = {
   market: MarketDefinition;
@@ -117,18 +127,8 @@ function evaluateMarket(
       historyStart: data.cape[0].date,
     };
   } else if (latestPe) {
-    const historyYears = yearsBetween(peHistory[0].date, latestPe.date);
-    if (historyYears >= MIN_PE_HISTORY_YEARS) {
-      const percentile = percentileRank(
-        peHistory.map((row) => row.pe),
-        latestPe.pe,
-      );
-      zone = zoneFromPercentile(percentile);
-      zoneBasis = { kind: "pe-percentile", percentile, historyYears };
-    } else {
-      zone = zoneFromProvisionalPe(latestPe.pe);
-      zoneBasis = { kind: "pe-fixed", historyYears };
-    }
+    zoneBasis = ownHistoryBasis(peHistory, latestPe);
+    zone = zoneBasis.kind === "own-history" ? zoneFromPercentile(zoneBasis.percentile) : null;
   }
 
   const bond = market.bondCountry
@@ -149,6 +149,38 @@ function evaluateMarket(
     bondName: market.bondCountry ? BOND_SERIES[market.bondCountry].name : null,
     spreadPercent,
     stocksBelowBonds: spreadPercent === null ? null : spreadPercent < 0,
+  };
+}
+
+function ownHistoryBasis(peHistory: PeRow[], latest: PeRow): ZoneBasis {
+  const historyYears = yearsBetween(peHistory[0].date, latest.date);
+  if (historyYears < MIN_HISTORY_YEARS) {
+    return { kind: "insufficient-history", historyYears };
+  }
+  const pePercentile = percentileRank(
+    peHistory.map((row) => row.pe),
+    latest.pe,
+  );
+
+  const pbHistory = peHistory.filter(
+    (row): row is PeRow & { pb: number } => row.pb !== null,
+  );
+  const pbPercentile =
+    latest.pb !== null &&
+    pbHistory.length > 0 &&
+    yearsBetween(pbHistory[0].date, latest.date) >= MIN_HISTORY_YEARS
+      ? percentileRank(
+          pbHistory.map((row) => row.pb),
+          latest.pb,
+        )
+      : null;
+
+  return {
+    kind: "own-history",
+    percentile: pbPercentile === null ? pePercentile : (pePercentile + pbPercentile) / 2,
+    pePercentile,
+    pbPercentile,
+    historyYears,
   };
 }
 
@@ -222,13 +254,6 @@ export function zoneFromPercentile(percentile: number): Zone {
   if (percentile <= PERCENTILE_ZONE_BOUNDS.cheap) return "cheap";
   if (percentile <= PERCENTILE_ZONE_BOUNDS.normal) return "normal";
   if (percentile <= PERCENTILE_ZONE_BOUNDS.pricey) return "pricey";
-  return "extreme";
-}
-
-export function zoneFromProvisionalPe(pe: number): Zone {
-  if (pe < PROVISIONAL_PE_BOUNDS.cheap) return "cheap";
-  if (pe < PROVISIONAL_PE_BOUNDS.normal) return "normal";
-  if (pe < PROVISIONAL_PE_BOUNDS.pricey) return "pricey";
   return "extreme";
 }
 

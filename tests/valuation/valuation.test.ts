@@ -3,9 +3,8 @@ import {
   evaluateValuation,
   percentileRank,
   valueAtPercentile,
-  zoneFromProvisionalPe,
 } from "../../src/dashboards/valuation/analysis/valuation";
-import { NOW, capeHistory, peRow, sampleData } from "./fixtures";
+import { NOW, capeHistory, peRow, sampleData, withHistory } from "./fixtures";
 
 const byId = (data: ReturnType<typeof sampleData>) =>
   Object.fromEntries(evaluateValuation(data, NOW).markets.map((status) => [status.market.id, status]));
@@ -21,25 +20,34 @@ describe("valuation zones", () => {
     expect(byId(data).us.zone).toBe("cheap");
   });
 
-  it("uses the provisional P/E bands while a market has under five years of history", () => {
-    expect(byId(sampleData({ uk: 12 })).uk).toMatchObject({ zone: "cheap", zoneBasis: { kind: "pe-fixed" } });
-    expect([12.9, 13, 19.9, 20, 24.9, 25].map(zoneFromProvisionalPe)).toEqual([
-      "cheap", "normal", "normal", "pricey", "pricey", "extreme",
-    ]);
+  it("gives markets outside the US no zone until they have five years of their own record", () => {
+    // Even a P/E that would look cheap by US standards stays unjudged.
+    for (const market of ["developed-ex-us", "uk", "japan", "canada"] as const) {
+      expect(byId(sampleData({ [market]: 8 }))[market]).toMatchObject({
+        zone: null,
+        zoneBasis: { kind: "insufficient-history" },
+      });
+    }
   });
 
-  it("switches to the market's own P/E percentile after five years", () => {
-    const data = sampleData();
-    data.pe = data.pe.filter((row) => row.market !== "japan");
-    for (let year = 2020; year <= 2025; year += 1) {
-      for (const pe of [14, 16, 18, 20]) {
-        data.pe.push(peRow("japan", `${year}-0${(pe - 12) / 2}-01`, pe));
-      }
-    }
-    data.pe.push(peRow("japan", "2026-12-04", 14));
-    expect(byId(data).japan).toMatchObject({ zone: "normal", zoneBasis: { kind: "pe-percentile" } });
-    data.pe.push(peRow("japan", "2026-12-11", 13));
+  it("judges a market by its own P/E percentile when its P/B record is too short", () => {
+    // 24 history values (14, 16, 18, 20 six times) plus the latest one.
+    const data = withHistory(sampleData({ japan: 14 }), "japan", { pb: false });
+    expect(byId(data).japan).toMatchObject({
+      zone: "normal",
+      zoneBasis: { kind: "own-history", pePercentile: 7 / 25, pbPercentile: null, percentile: 7 / 25 },
+    });
+    data.pe.push(peRow("japan", "2026-12-11", 13, 1.3));
     expect(byId(data).japan.zone).toBe("cheap");
+  });
+
+  it("averages the P/E and P/B percentiles once both records are long enough", () => {
+    // P/E 18 sits at 19/25 of its history, P/B 1.3 below all of its history.
+    const data = withHistory(sampleData({ uk: 18 }, { uk: 1.3 }), "uk");
+    const { zoneBasis, zone } = byId(data).uk;
+    expect(zoneBasis).toMatchObject({ kind: "own-history", pePercentile: 19 / 25, pbPercentile: 1 / 25 });
+    expect(zoneBasis?.kind === "own-history" && zoneBasis.percentile).toBeCloseTo(0.4);
+    expect(zone).toBe("normal");
   });
 
   it("compares the earnings yield with the country's 10-year bond", () => {

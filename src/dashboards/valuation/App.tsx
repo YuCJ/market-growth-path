@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { Chart } from "../../shared/Chart";
 import {
+  INSUFFICIENT_HISTORY_LABEL,
+  MIN_HISTORY_YEARS,
   PERCENTILE_ZONE_BOUNDS,
-  PROVISIONAL_PE_BOUNDS,
-  MIN_PE_HISTORY_YEARS,
   ZONE_LABEL,
   evaluateValuation,
   valueAtPercentile,
@@ -22,6 +22,9 @@ const ZONE_STYLE: Record<Zone, string> = {
   pricey: "bg-amber-100 text-amber-800 ring-amber-300",
   extreme: "bg-red-100 text-red-800 ring-red-300",
 };
+
+const INSUFFICIENT_HISTORY_STYLE = "bg-white text-slate-500 ring-slate-300";
+const INSUFFICIENT_HISTORY_COLOR = "#cbd5e1";
 
 const ZONE_COLOR: Record<Zone, string> = {
   cheap: "#059669",
@@ -58,7 +61,7 @@ export default function App({
             大盤 ETF 現在貴不貴
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            用本益比、美股 CAPE、以及股票報酬率跟公債殖利率的比較，判斷每個市場現在是便宜、正常、偏貴還是離譜。這是長期報酬的參考，不是買賣時機的訊號。
+            每個市場只跟自己的歷史比，判斷現在是便宜、正常、偏貴還是離譜；另外比較股票報酬率跟公債殖利率。這是長期報酬的參考，不是買賣時機的訊號。
             本益比資料日期 {latestPeDate || "—"}。
           </p>
         </header>
@@ -93,15 +96,21 @@ export default function App({
           </Panel>
           <Panel
             title="各市場本益比紀錄"
-            note={`iShares 只公布當下的本益比，沒有歷史，這裡是每週自己存下來的紀錄。滿 ${MIN_PE_HISTORY_YEARS} 年後，各市場改用「跟自己歷史比」判斷。`}
+            note={`iShares 只公布當下的本益比和股價淨值比，沒有歷史，這裡是每週自己存下來的紀錄。美國以外的市場要等紀錄滿 ${MIN_HISTORY_YEARS} 年才有燈號。`}
           >
             <Chart option={buildPeHistoryChart(evaluation)} height={320} />
+          </Panel>
+          <Panel
+            title="各市場目前估值並排（只供參考，不是燈號）"
+            note="各國產業組成不同：美國科技股多，本益比和股價淨值比天生偏高；英國、加拿大銀行和能源股多，天生偏低。所以這張表的高低大多反映產業結構，不代表哪裡比較便宜。股東權益報酬率高的市場，股價淨值比本來就該比較高。"
+          >
+            <CrossMarketTable markets={evaluation.markets} />
           </Panel>
         </section>
 
         <section className="grid gap-4 pb-10 md:grid-cols-2">
           <Explanation title="判斷方式">
-            美國用 CAPE 在 1881 年以來的歷史百分位數：20% 以下算便宜，70% 以下正常，90% 以下偏貴，再上去算離譜。其他市場本益比歷史還不夠，暫時用固定門檻：低於 {PROVISIONAL_PE_BOUNDS.cheap} 倍便宜、{PROVISIONAL_PE_BOUNDS.normal} 倍以下正常、{PROVISIONAL_PE_BOUNDS.pricey} 倍以下偏貴。這組門檻來自美股的歷史經驗，各國產業組成不同，只能粗略參考。
+            美國用 CAPE 在 1881 年以來的歷史百分位數：20% 以下算便宜，70% 以下正常，90% 以下偏貴，再上去算離譜。其他市場用同樣的門檻，看本益比和股價淨值比在自己過去紀錄中的位置（兩者平均）。研究發現這兩個指標最能預測各國之後十年以上的報酬。每個國家的「正常水準」不同，不能拿美股的數字去套，所以紀錄滿 {MIN_HISTORY_YEARS} 年之前先不亮燈。
           </Explanation>
           <Explanation title="能告訴你什麼、不能告訴你什麼">
             估值高，代表之後十年以上的報酬通常偏低；但它幾乎無法預測 1 到 5 年內的漲跌，美股 CAPE 從 2017 年就超過 30，之後還漲了好幾年。所以「離譜」的意思是新資金少放一點，不是馬上賣掉。
@@ -136,6 +145,12 @@ function MarketCard({ status }: { status: MarketStatus }) {
           >
             {ZONE_LABEL[zone]}
           </span>
+        ) : zoneBasis?.kind === "insufficient-history" ? (
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${INSUFFICIENT_HISTORY_STYLE}`}
+          >
+            {INSUFFICIENT_HISTORY_LABEL}
+          </span>
         ) : (
           <span className="text-sm text-slate-400">沒有資料</span>
         )}
@@ -152,7 +167,20 @@ function MarketCard({ status }: { status: MarketStatus }) {
         <Stat
           label="本益比"
           value={latestPe ? latestPe.pe.toFixed(1) : "—"}
-          note={latestPe ? `${latestPe.date}` : undefined}
+          note={
+            zoneBasis?.kind === "own-history"
+              ? `自己歷史的 ${formatShare(zoneBasis.pePercentile)}`
+              : latestPe?.date
+          }
+        />
+        <Stat
+          label="股價淨值比"
+          value={latestPe?.pb != null ? latestPe.pb.toFixed(2) : "—"}
+          note={
+            zoneBasis?.kind === "own-history" && zoneBasis.pbPercentile !== null
+              ? `自己歷史的 ${formatShare(zoneBasis.pbPercentile)}`
+              : undefined
+          }
         />
         <Stat
           label="股票報酬率"
@@ -194,10 +222,54 @@ function describeBasis(status: MarketStatus): string {
   if (basis.kind === "cape-percentile") {
     return "依 CAPE 在美股 1881 年以來歷史中的位置判斷。";
   }
-  if (basis.kind === "pe-percentile") {
-    return `依本益比在自己過去 ${Math.floor(basis.historyYears)} 年紀錄中的位置判斷（${formatShare(basis.percentile)}）。`;
+  if (basis.kind === "own-history") {
+    const measures = basis.pbPercentile === null ? "本益比" : "本益比和股價淨值比";
+    return `依${measures}在自己過去 ${Math.floor(basis.historyYears)} 年紀錄中的位置判斷（綜合 ${formatShare(basis.percentile)}）。`;
   }
-  return `暫定判斷：自己的本益比紀錄還不到 ${MIN_PE_HISTORY_YEARS} 年，先套用固定門檻。`;
+  return `自己的紀錄只有 ${formatYears(basis.historyYears)}，要滿 ${MIN_HISTORY_YEARS} 年才能判斷貴不貴。在那之前可以先看下面跟公債的比較。`;
+}
+
+function CrossMarketTable({ markets }: { markets: MarketStatus[] }) {
+  const rows = markets
+    .filter((status) => status.latestPe)
+    .sort((a, b) => (a.latestPe?.pe ?? 0) - (b.latestPe?.pe ?? 0));
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+          <th className="py-2 font-medium">市場</th>
+          <th className="py-2 text-right font-medium">本益比</th>
+          <th className="py-2 text-right font-medium">股價淨值比</th>
+          <th className="py-2 text-right font-medium">股東權益報酬率</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((status) => {
+          const { pe, pb } = status.latestPe!;
+          return (
+            <tr key={status.market.id} className="border-b border-slate-100">
+              <td className="py-2">
+                {status.market.name}
+                <span className="ml-1 text-xs text-slate-500">{status.market.ticker}</span>
+              </td>
+              <td className="py-2 text-right tabular-nums">{pe.toFixed(1)}</td>
+              <td className="py-2 text-right tabular-nums">{pb !== null ? pb.toFixed(2) : "—"}</td>
+              <td className="py-2 text-right tabular-nums">
+                {pb !== null ? formatPercent((pb / pe) * 100) : "—"}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colSpan={4} className="pt-2 text-xs leading-5 text-slate-500">
+            依本益比由低到高排列。股東權益報酬率 = 股價淨值比 ÷ 本益比，是公司用股東的錢一年賺多少。
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  );
 }
 
 function StaleBanner({ evaluation }: { evaluation: ValuationEvaluation }) {
@@ -231,6 +303,14 @@ function ZoneLegend() {
         </li>
         <li>
           <ZoneDot zone="extreme" /> 離譜：新資金先放到比較便宜的市場，已持有的不用急著賣。
+        </li>
+        <li>
+          <span
+            aria-hidden="true"
+            className="mr-1 inline-block h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: INSUFFICIENT_HISTORY_COLOR }}
+          />
+          {INSUFFICIENT_HISTORY_LABEL}：還不能判斷貴不貴，照原本的節奏定期投入。
         </li>
       </ul>
     </div>
@@ -420,4 +500,8 @@ function formatPoints(value: number | null): string {
 
 function formatShare(value: number): string {
   return `${Math.round(value * 100)}%`;
+}
+
+function formatYears(years: number): string {
+  return years < 1 ? "不到 1 年" : `${Math.floor(years)} 年`;
 }

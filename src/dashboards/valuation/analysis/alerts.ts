@@ -1,6 +1,6 @@
 import type { MarketId } from "../markets.ts";
 import {
-  PROVISIONAL_PE_BOUNDS,
+  INSUFFICIENT_HISTORY_LABEL,
   ZONE_LABEL,
   type MarketStatus,
   type ValuationEvaluation,
@@ -105,12 +105,14 @@ export function buildAlertMessages(
 
 function formatZoneChange(before: Zone | null, status: MarketStatus): string | null {
   const after = status.zone;
-  if (!before || !after || before === after) {
+  // A market that loses its zone (history too short, or data missing) says
+  // nothing here; the stale-source alert covers missing data.
+  if (!after || before === after) {
     return null;
   }
   const { market } = status;
   const title = `${market.name}（${market.holdingTicker}）`;
-  const reading = `${describeValuation(status)}\n判斷：${ZONE_LABEL[before]} → ${ZONE_LABEL[after]}`;
+  const reading = `${describeValuation(status)}\n判斷：${before ? ZONE_LABEL[before] : "沒有燈號"} → ${ZONE_LABEL[after]}`;
 
   if (after === "cheap") {
     return [
@@ -202,7 +204,11 @@ function formatStaleSources(sources: ValuationEvaluation["stale"]): string {
 
 function formatFirstRunSummary(evaluation: ValuationEvaluation): string {
   const lines = evaluation.markets.map((status) => {
-    const zone = status.zone ? ZONE_LABEL[status.zone] : "沒有資料";
+    const zone = status.zone
+      ? ZONE_LABEL[status.zone]
+      : status.zoneBasis?.kind === "insufficient-history"
+        ? INSUFFICIENT_HISTORY_LABEL
+        : "沒有資料";
     const bondNote = status.stocksBelowBonds ? "，⚠️ 股票報酬率低於公債" : "";
     return `• ${status.market.name}（${status.market.holdingTicker}）：${zone}｜${describeValuation(status)}${bondNote}`;
   });
@@ -219,11 +225,13 @@ function describeValuation(status: MarketStatus): string {
   if (basis?.kind === "cape-percentile") {
     return `CAPE ${formatNumber(basis.cape)}，比歷史上 ${formatShare(basis.percentile)} 的月份都高（${basis.historyStart.slice(0, 4)} 年起）`;
   }
-  const pe = `本益比 ${formatNumber(status.latestPe?.pe ?? null)}`;
-  if (basis?.kind === "pe-percentile") {
-    return `${pe}，比自己過去 ${Math.floor(basis.historyYears)} 年 ${formatShare(basis.percentile)} 的時間都高`;
+  const pb = status.latestPe?.pb ?? null;
+  const multiples = `本益比 ${formatNumber(status.latestPe?.pe ?? null)}${pb !== null ? `、股價淨值比 ${pb.toFixed(2)}` : ""}`;
+  if (basis?.kind === "own-history") {
+    const measures = basis.pbPercentile === null ? "本益比" : "兩者綜合";
+    return `${multiples}，${measures}比自己過去 ${Math.floor(basis.historyYears)} 年 ${formatShare(basis.percentile)} 的時間都高`;
   }
-  return pe;
+  return multiples;
 }
 
 function describeBasis(status: MarketStatus, word: "便宜" | "貴"): string {
@@ -231,19 +239,15 @@ function describeBasis(status: MarketStatus, word: "便宜" | "貴"): string {
   if (basis?.kind === "cape-percentile") {
     return `用過去 10 年平均獲利算的本益比（CAPE），跟 ${basis.historyStart.slice(0, 4)} 年以來的美股比起來算${word}。`;
   }
-  if (basis?.kind === "pe-percentile") {
-    return `本益比跟這個市場自己過去 ${Math.floor(basis.historyYears)} 年比起來算${word}。`;
+  if (basis?.kind === "own-history") {
+    const measures = basis.pbPercentile === null ? "本益比" : "本益比和股價淨值比";
+    return `${measures}跟這個市場自己過去 ${Math.floor(basis.historyYears)} 年比起來算${word}。`;
   }
   return `現在的價格相對公司獲利算${word}。`;
 }
 
 function caveats(status: MarketStatus): string[] {
   const notes: string[] = [];
-  if (status.zoneBasis?.kind === "pe-fixed") {
-    notes.push(
-      `暫定判斷：這個市場自己的本益比歷史還不到 5 年，先套用美股的固定門檻（低於 ${PROVISIONAL_PE_BOUNDS.cheap} 倍算便宜、${PROVISIONAL_PE_BOUNDS.pricey} 倍以上算離譜），不同國家產業組成不同，只能粗略參考。`,
-    );
-  }
   if (status.market.commodityHeavy && status.zone === "cheap") {
     notes.push(
       `注意：${status.market.name}股市以能源、礦業、銀行為主。本益比低，可能是市場認為現在的獲利來自原物料高價、之後會下滑，不一定是真的便宜。`,

@@ -9,8 +9,27 @@ const TICKERS: Record<MarketId, string> = {
   canada: "EWC",
 };
 
-export function peRow(market: MarketId, date: string, pe: number): PeRow {
-  return { date, market, ticker: TICKERS[market], pe, pb: null };
+export function peRow(market: MarketId, date: string, pe: number, pb: number | null = null): PeRow {
+  return { date, market, ticker: TICKERS[market], pe, pb };
+}
+
+/**
+ * Gives `market` four quarterly snapshots a year from 2020 through 2025, with
+ * P/E 14, 16, 18, 20 and P/B 1.4, 1.6, 1.8, 2.0 (or no P/B), so the latest
+ * value is judged against six years of its own record.
+ */
+export function withHistory(
+  data: ValuationData,
+  market: MarketId,
+  { pb = true }: { pb?: boolean } = {},
+): ValuationData {
+  const history: PeRow[] = [];
+  for (let year = 2020; year <= 2025; year += 1) {
+    for (const [quarter, pe] of [14, 16, 18, 20].entries()) {
+      history.push(peRow(market, `${year}-0${quarter * 3 + 1}-01`, pe, pb ? pe / 10 : null));
+    }
+  }
+  return { ...data, pe: [...history, ...data.pe] };
 }
 
 export function bondRow(country: BondRow["country"], date: string, yieldPercent: number): BondRow {
@@ -28,11 +47,17 @@ export function capeHistory(n: number, latest: number, latestDate = "2026-11-01"
   return rows;
 }
 
-export function sampleData(overrides: Partial<Record<MarketId, number>> = {}): ValuationData {
+/** Latest P/E per market on 2026-12-04; P/B is P/E ÷ 10 unless overridden. */
+export function sampleData(
+  overrides: Partial<Record<MarketId, number>> = {},
+  pbOverrides: Partial<Record<MarketId, number | null>> = {},
+): ValuationData {
   const date = "2026-12-04";
   const pe = { us: 27, "developed-ex-us": 19, uk: 18, japan: 18.5, canada: 20.5, ...overrides };
   return {
-    pe: (Object.keys(pe) as MarketId[]).map((market) => peRow(market, date, pe[market])),
+    pe: (Object.keys(pe) as MarketId[]).map((market) =>
+      peRow(market, date, pe[market], market in pbOverrides ? (pbOverrides[market] ?? null) : pe[market] / 10),
+    ),
     bonds: [
       bondRow("us", "2026-10-01", 5.1),
       bondRow("uk", "2026-10-01", 4.5),
