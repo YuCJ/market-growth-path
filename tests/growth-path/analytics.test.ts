@@ -6,13 +6,13 @@ import {
   findLastRowIndexOnOrBefore,
   fitBrokenTrend,
   generateBrokenTrendExtension,
-} from "../src/analytics/models";
-import type { CanonicalMarketRow } from "../src/analytics/types";
-import { parseCanonicalCsv, prepareMarketSeries } from "../src/data/canonicalCsv";
+} from "../../src/dashboards/growth-path/analytics/models";
+import type { CanonicalMarketRow } from "../../src/dashboards/growth-path/analytics/types";
+import { parseCanonicalCsv, prepareMarketSeries } from "../../src/dashboards/growth-path/data/canonicalCsv";
 import {
   canonicalDatasets,
   loadCanonicalDataset,
-} from "../src/data/canonicalDatasets";
+} from "../../src/dashboards/growth-path/data/canonicalDatasets";
 
 describe("market growth analytics", () => {
   it("estimates 5% annual growth for a deterministic 5% compound series", () => {

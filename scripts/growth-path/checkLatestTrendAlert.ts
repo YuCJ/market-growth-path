@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { fitDeterministicTrend } from "../src/analytics/models.ts";
-import type { DeterministicTrendResult, MarketObservation } from "../src/analytics/types.ts";
-import { parseCanonicalCsv, prepareMarketSeries } from "../src/data/canonicalCsv.ts";
-import { sendTextMessage } from "../src/telegram.ts";
+import { fitDeterministicTrend } from "../../src/dashboards/growth-path/analytics/models.ts";
+import type { DeterministicTrendResult, MarketObservation } from "../../src/dashboards/growth-path/analytics/types.ts";
+import { parseCanonicalCsv, prepareMarketSeries } from "../../src/dashboards/growth-path/data/canonicalCsv.ts";
+import { sendTextMessage } from "../../src/shared/telegram.ts";
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 type LatestTrendAlert = {
   shouldAlert: boolean;
@@ -28,6 +28,7 @@ async function main(): Promise<void> {
   const canonicalPath = resolve(
     repoRoot,
     "data",
+    "growth-path",
     "canonical",
     `market-total-return-${symbol.toLowerCase()}-weekly.v1.csv`,
   );

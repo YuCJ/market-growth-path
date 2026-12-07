@@ -3,16 +3,16 @@ import {
   buildLatestTrendAlert,
   parseAlertThresholdPercent,
   shouldSendLatestTrendAlert,
-} from "../scripts/checkLatestTrendAlert";
-import { getUtcIsoWeekStartDate } from "../scripts/fetchHistoricalData";
-import { buildCanonicalSeries } from "../src/data/pipeline/buildCanonicalSeries";
-import { canonicalRowsToCsv, sourceRowsToCsv } from "../src/data/pipeline/csv";
-import { validateSourceMarketRows } from "../src/data/pipeline/validateMarketRows";
+} from "../../scripts/growth-path/checkLatestTrendAlert";
+import { getUtcIsoWeekStartDate } from "../../scripts/growth-path/fetchHistoricalData";
+import { buildCanonicalSeries } from "../../src/dashboards/growth-path/data/pipeline/buildCanonicalSeries";
+import { canonicalRowsToCsv, sourceRowsToCsv } from "../../src/dashboards/growth-path/data/pipeline/csv";
+import { validateSourceMarketRows } from "../../src/dashboards/growth-path/data/pipeline/validateMarketRows";
 import {
   isAlphaVantageBurstLimitMessage,
   parseAlphaVantageWeeklyAdjustedResponse,
-} from "../src/data/providers/alphaVantage";
-import type { SourceMarketRow } from "../src/data/providers/types";
+} from "../../src/dashboards/growth-path/data/providers/alphaVantage";
+import type { SourceMarketRow } from "../../src/dashboards/growth-path/data/providers/types";
 
 describe("Alpha Vantage weekly adjusted parser", () => {
   it("parses rows sorted from oldest to newest", () => {

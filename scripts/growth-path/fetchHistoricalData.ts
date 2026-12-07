@@ -1,15 +1,15 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildCanonicalSeries } from "../src/data/pipeline/buildCanonicalSeries.ts";
+import { buildCanonicalSeries } from "../../src/dashboards/growth-path/data/pipeline/buildCanonicalSeries.ts";
 import {
   canonicalRowsToCsv,
   sourceRowsToCsv,
-} from "../src/data/pipeline/csv.ts";
-import { validateSourceMarketRows } from "../src/data/pipeline/validateMarketRows.ts";
-import { createAlphaVantageProvider } from "../src/data/providers/alphaVantage.ts";
+} from "../../src/dashboards/growth-path/data/pipeline/csv.ts";
+import { validateSourceMarketRows } from "../../src/dashboards/growth-path/data/pipeline/validateMarketRows.ts";
+import { createAlphaVantageProvider } from "../../src/dashboards/growth-path/data/providers/alphaVantage.ts";
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const symbol = process.env.MARKET_DATA_SYMBOL ?? "VT";
 const providerId = "alpha-vantage";
 const frequency = "weekly-adjusted";
@@ -42,12 +42,13 @@ async function main(): Promise<void> {
   const sourceDir = resolve(
     repoRoot,
     "data",
+    "growth-path",
     "sources",
     providerId,
     symbol,
     frequency,
   );
-  const canonicalDir = resolve(repoRoot, "data", "canonical");
+  const canonicalDir = resolve(repoRoot, "data", "growth-path", "canonical");
 
   await mkdir(sourceDir, { recursive: true });
   await mkdir(canonicalDir, { recursive: true });
@@ -123,10 +124,10 @@ async function writeAgentDocs({
   endDate: string;
 }): Promise<void> {
   await writeFile(
-    resolve(repoRoot, "data", "AGENTS.md"),
+    resolve(repoRoot, "data", "growth-path", "AGENTS.md"),
     `# Data Notes for Agents
 
-Use files under \`data/canonical/\` as app and model inputs. Files under \`data/sources/\` are provider-normalized snapshots kept for provenance and rebuilds.
+Use files under \`data/growth-path/canonical/\` as app and model inputs. Files under \`data/growth-path/sources/\` are provider-normalized snapshots kept for provenance and rebuilds.
 
 Do not mix different symbols or providers inside one canonical CSV. Create a new canonical dataset or rebuild the existing one from a clearly identified source snapshot.
 `,
@@ -148,7 +149,7 @@ Use \`adjusted_close\` as the total-return-like source value. This is an ETF adj
     resolve(canonicalDir, "AGENTS.md"),
     `# Canonical Market Series Notes
 
-Files in this directory are canonical app inputs derived from provider-normalized snapshots under \`data/sources/\`.
+Files in this directory are canonical app inputs derived from provider-normalized snapshots under \`data/growth-path/sources/\`.
 
 The v1 canonical series pattern rebases each source \`adjusted_close\` value to 100 at the first observation: \`total_return_index = source_value / first_source_value * 100\`.
 

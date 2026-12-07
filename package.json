@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "data:fetch:history": "node --experimental-strip-types scripts/fetchHistoricalData.ts",
-    "data:alert:latest-trend": "vite-node --script scripts/checkLatestTrendAlert.ts",
+    "data:fetch:history": "node --experimental-strip-types scripts/growth-path/fetchHistoricalData.ts",
+    "data:alert:latest-trend": "vite-node --script scripts/growth-path/checkLatestTrendAlert.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

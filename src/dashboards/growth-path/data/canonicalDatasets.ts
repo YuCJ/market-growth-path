@@ -1,5 +1,5 @@
-import vtWeeklyCsv from "../../data/canonical/market-total-return-vt-weekly.v1.csv?raw";
-import iwdaLonWeeklyCsv from "../../data/canonical/market-total-return-iwda.lon-weekly.v1.csv?raw";
+import vtWeeklyCsv from "../../../../data/growth-path/canonical/market-total-return-vt-weekly.v1.csv?raw";
+import iwdaLonWeeklyCsv from "../../../../data/growth-path/canonical/market-total-return-iwda.lon-weekly.v1.csv?raw";
 import { parseCanonicalCsv, prepareMarketSeries } from "./canonicalCsv";
 
 export type CanonicalDataset = {

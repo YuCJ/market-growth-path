@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import App, { placeTooltip } from "../src/App";
+import App, { placeTooltip } from "../../src/dashboards/growth-path/App";
 import {
   canonicalDatasets,
   loadCanonicalDataset,
-} from "../src/data/canonicalDatasets";
+} from "../../src/dashboards/growth-path/data/canonicalDatasets";
 
 describe("App", () => {
   it("renders the dashboard shell", () => {

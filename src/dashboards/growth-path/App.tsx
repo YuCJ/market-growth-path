@@ -12,7 +12,7 @@ import {
 } from "./analytics/models";
 import { addMonths, addYears, elapsedYears, toIsoDate } from "./analytics/time";
 import type { PreparedMarketSeries } from "./analytics/types";
-import { Chart } from "./components/Chart";
+import { Chart } from "../../shared/Chart";
 import {
   canonicalDatasets,
   loadCanonicalDataset,
