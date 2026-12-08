@@ -26,7 +26,7 @@ export function withHistory(
   const history: PeRow[] = [];
   for (let year = 2020; year <= 2025; year += 1) {
     for (const [quarter, pe] of [14, 16, 18, 20].entries()) {
-      history.push(peRow(market, `${year}-0${quarter * 3 + 1}-01`, pe, pb ? pe / 10 : null));
+      history.push(peRow(market, `${year}-${String(quarter * 3 + 1).padStart(2, "0")}-01`, pe, pb ? pe / 10 : null));
     }
   }
   return { ...data, pe: [...history, ...data.pe] };

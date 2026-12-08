@@ -9,7 +9,8 @@
     "data:fetch:history": "node --experimental-strip-types scripts/growth-path/fetchHistoricalData.ts",
     "data:alert:latest-trend": "vite-node --script scripts/growth-path/checkLatestTrendAlert.ts",
     "data:valuation:fetch": "node --experimental-strip-types scripts/valuation/fetchValuationData.ts",
-    "data:valuation:alert": "node --experimental-strip-types scripts/valuation/checkValuationAlerts.ts",
+    "data:valuation:backfill": "node --experimental-strip-types scripts/valuation/backfillWayback.ts",
+    "data:valuation:alert":"node --experimental-strip-types scripts/valuation/checkValuationAlerts.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

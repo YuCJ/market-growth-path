@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateValuation,
+  lastPerMonth,
   percentileRank,
   valueAtPercentile,
 } from "../../src/dashboards/valuation/analysis/valuation";
@@ -65,6 +66,20 @@ describe("valuation zones", () => {
     data.bonds = data.bonds.filter((row) => row.country !== "japan");
     const stale = evaluateValuation(data, NOW).stale.map((source) => source.id);
     expect(stale).toEqual(["pe:EWC", "bond:japan"]);
+  });
+
+  it("counts each month once, so weekly snapshots do not outweigh monthly backfill", () => {
+    const data = withHistory(sampleData({ canada: 13 }), "canada", { pb: false });
+    // Five December snapshots count as one month: 24 history months plus December.
+    for (const day of ["2026-12-11", "2026-12-18", "2026-12-25"]) {
+      data.pe.splice(-1, 0, peRow("canada", day, 30));
+    }
+    data.pe.push(peRow("canada", "2026-12-31", 13));
+    expect(byId(data).canada.zoneBasis).toMatchObject({ pePercentile: 1 / 25 });
+    expect(lastPerMonth([{ date: "2026-11-30" }, { date: "2026-12-04" }, { date: "2026-12-11" }])).toEqual([
+      { date: "2026-11-30" },
+      { date: "2026-12-11" },
+    ]);
   });
 
   it("computes percentiles from the share of values at or below", () => {

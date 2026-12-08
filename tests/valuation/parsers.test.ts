@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { mergePeRows, parsePeCsv, peRowsToCsv } from "../../src/dashboards/valuation/data/canonical";
 import { parseFredCsv } from "../../src/dashboards/valuation/data/fred";
-import { parseISharesFundamentals } from "../../src/dashboards/valuation/data/ishares";
+import {
+  parseArchivedISharesFundamentals,
+  parseISharesFundamentals,
+} from "../../src/dashboards/valuation/data/ishares";
 import {
   findShillerWorkbookUrl,
   parseShillerDataRows,
@@ -25,6 +28,45 @@ describe("iShares page parser", () => {
 
   it("fails loudly when the page no longer has the data point", () => {
     expect(() => parseISharesFundamentals("<html>Access Denied</html>")).toThrow(/priceEarnings/);
+  });
+});
+
+describe("archived iShares page parser", () => {
+  const fiscalYear =
+    'title="Each holding&#39;s P/E is the latest closing price divided by the latest fiscal year&#39;s earnings per share."';
+
+  it("reads the 2015–2016 table layout", () => {
+    const html =
+      `<tr class="visible-data priceEarnings"> <td class="caption"> P/E Ratio <a class="info-bubble" href="#" ${fiscalYear}>&nbsp;</a> <p class="as-of-date"> as of 05-Feb-2015 </p> </td> <td class="data"> 14.55 </td> </tr>` +
+      ' <tr class="visible-data priceBook"> <td class="caption"> P/B Ratio <p class="as-of-date"> as of 05-Feb-2015 </p> </td> <td class="data"> 1.94 </td> </tr>';
+    expect(parseArchivedISharesFundamentals(html)).toEqual({ pe: 14.55, pb: 1.94, asOfDate: "2015-02-05" });
+  });
+
+  it("reads the 2017–2023 span layout without taking the next item's value", () => {
+    const html =
+      '<div class="float-left in-right col-distributionYield "> <span class="as-of-date"> as of Feb 28, 2023 </span> <span class="data"> 21.03% </span> </div>' +
+      `<div class="float-left in-right col-priceEarnings "> <span class="caption"> P/E Ratio <a ${fiscalYear}></a> <span class="as-of-date"> as of Mar 10, 2023 </span> </span> <span class="data"> 12.29 </span> </div>` +
+      '<div class="float-left in-left col-priceBook "> <span class="caption"> P/B Ratio <span class="as-of-date"> as of Mar 10, 2023 </span> </span> <span class="data"> 1.77 </span> </div>';
+    expect(parseArchivedISharesFundamentals(html)).toEqual({ pe: 12.29, pb: 1.77, asOfDate: "2023-03-10" });
+  });
+
+  it("reads the 2024–2026 div layout", () => {
+    const html =
+      '<div class="product-data-item col-priceEarnings "> <div class="caption"> P/E Ratio <button class="product-info-bubble "></button> <div class="as-of-date"> as of Jan 07, 2026 </div> </div> <div class="data"> 20.16 </div> </div>';
+    expect(parseArchivedISharesFundamentals(html)).toEqual({ pe: 20.16, pb: null, asOfDate: "2026-01-07" });
+  });
+
+  it("rejects pages that still describe the pre-2015 trailing 12-month method", () => {
+    const html =
+      '<tr class="visible-data priceEarnings"> <td class="caption"> P/E Ratio <a title="Each holdings&#39; P/E is the latest closing price divided by the latest 12 months&#39; earnings per share."></a> <p class="as-of-date"> as of 31-Mar-2014 </p> </td> <td class="data"> 20.14 </td> </tr>';
+    expect(() => parseArchivedISharesFundamentals(html)).toThrow(/12-month/);
+  });
+
+  it("falls back to today's escaped JSON, and fails on a page cut off before the data", () => {
+    expect(
+      parseArchivedISharesFundamentals('"priceEarnings":{"asOfDate":20261204,"formattedValue":"18.38"}').pe,
+    ).toBe(18.38);
+    expect(() => parseArchivedISharesFundamentals("<html><head>")).toThrow(/priceEarnings/);
   });
 });
 

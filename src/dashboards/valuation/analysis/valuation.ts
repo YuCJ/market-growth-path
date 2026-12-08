@@ -158,12 +158,12 @@ function ownHistoryBasis(peHistory: PeRow[], latest: PeRow): ZoneBasis {
     return { kind: "insufficient-history", historyYears };
   }
   const pePercentile = percentileRank(
-    peHistory.map((row) => row.pe),
+    lastPerMonth(peHistory).map((row) => row.pe),
     latest.pe,
   );
 
-  const pbHistory = peHistory.filter(
-    (row): row is PeRow & { pb: number } => row.pb !== null,
+  const pbHistory = lastPerMonth(
+    peHistory.filter((row): row is PeRow & { pb: number } => row.pb !== null),
   );
   const pbPercentile =
     latest.pb !== null &&
@@ -182,6 +182,19 @@ function ownHistoryBasis(peHistory: PeRow[], latest: PeRow): ZoneBasis {
     pbPercentile,
     historyYears,
   };
+}
+
+/**
+ * Keeps the last row of each calendar month. The backfilled history has about
+ * one value a month and the weekly fetch adds four, so without this the
+ * recent years would outweigh the older ones in a percentile.
+ */
+export function lastPerMonth<T extends { date: string }>(sortedRows: readonly T[]): T[] {
+  const byMonth = new Map<string, T>();
+  for (const row of sortedRows) {
+    byMonth.set(row.date.slice(0, 7), row);
+  }
+  return [...byMonth.values()];
 }
 
 function summarizeCape(rows: CapeCanonicalRow[]): ValuationEvaluation["cape"] {
