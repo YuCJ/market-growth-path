@@ -6,19 +6,19 @@
       "stocksBelowBonds": true
     },
     "developed-ex-us": {
-      "zone": "normal",
+      "zone": "pricey",
       "stocksBelowBonds": null
     },
     "uk": {
-      "zone": "normal",
+      "zone": "pricey",
       "stocksBelowBonds": false
     },
     "japan": {
-      "zone": "normal",
+      "zone": "extreme",
       "stocksBelowBonds": false
     },
     "canada": {
-      "zone": "pricey",
+      "zone": "extreme",
       "stocksBelowBonds": false
     }
   },
