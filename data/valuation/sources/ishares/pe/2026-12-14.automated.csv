@@ -1,0 +1,6 @@
+date,market,ticker,pe,pb,provider,source_field
+2026-12-17,us,IVV,25.89,5.1,ishares,priceEarnings
+2026-12-17,developed-ex-us,IDEV,18.14,2.17,ishares,priceEarnings
+2026-12-17,uk,EWU,17.55,2.32,ishares,priceEarnings
+2026-12-17,japan,EWJ,17.45,1.89,ishares,priceEarnings
+2026-12-17,canada,EWC,20.01,2.75,ishares,priceEarnings

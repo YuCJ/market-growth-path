@@ -60,6 +60,7 @@ date,market,ticker,pe,pb,provider,source_field
 2026-09-04,canada,EWC,21.97,2.96,ishares,priceEarnings
 2026-12-04,canada,EWC,20.56,2.9,ishares,priceEarnings
 2026-12-10,canada,EWC,20.82,2.86,ishares,priceEarnings
+2026-12-17,canada,EWC,20.01,2.75,ishares,priceEarnings
 2014-12-08,japan,EWJ,16.71,1.53,ishares,priceEarnings
 2014-12-31,japan,EWJ,16.43,1.5,ishares,priceEarnings
 2015-02-05,japan,EWJ,15.94,1.45,ishares,priceEarnings
@@ -136,6 +137,7 @@ date,market,ticker,pe,pb,provider,source_field
 2026-11-05,japan,EWJ,18.06,1.92,ishares,priceEarnings
 2026-12-04,japan,EWJ,18.77,2.01,ishares,priceEarnings
 2026-12-10,japan,EWJ,18.1,1.95,ishares,priceEarnings
+2026-12-17,japan,EWJ,17.45,1.89,ishares,priceEarnings
 2014-12-10,uk,EWU,13.87,1.91,ishares,priceEarnings
 2015-02-05,uk,EWU,14.55,1.94,ishares,priceEarnings
 2015-03-12,uk,EWU,16.68,1.91,ishares,priceEarnings
@@ -195,6 +197,7 @@ date,market,ticker,pe,pb,provider,source_field
 2026-11-05,uk,EWU,18.2,2.42,ishares,priceEarnings
 2026-12-04,uk,EWU,18.38,2.44,ishares,priceEarnings
 2026-12-10,uk,EWU,18.44,2.44,ishares,priceEarnings
+2026-12-17,uk,EWU,17.55,2.32,ishares,priceEarnings
 2020-11-25,developed-ex-us,IDEV,17.01,1.64,ishares,priceEarnings
 2021-01-13,developed-ex-us,IDEV,17.87,1.73,ishares,priceEarnings
 2021-02-25,developed-ex-us,IDEV,18.95,1.79,ishares,priceEarnings
@@ -222,6 +225,7 @@ date,market,ticker,pe,pb,provider,source_field
 2026-08-13,developed-ex-us,IDEV,19.55,2.33,ishares,priceEarnings
 2026-12-04,developed-ex-us,IDEV,18.96,2.27,ishares,priceEarnings
 2026-12-10,developed-ex-us,IDEV,18.82,2.25,ishares,priceEarnings
+2026-12-17,developed-ex-us,IDEV,18.14,2.17,ishares,priceEarnings
 2014-12-10,us,IVV,19.54,2.87,ishares,priceEarnings
 2014-12-31,us,IVV,19.75,2.91,ishares,priceEarnings
 2015-02-05,us,IVV,19.78,2.83,ishares,priceEarnings
@@ -342,3 +346,4 @@ date,market,ticker,pe,pb,provider,source_field
 2026-11-23,us,IVV,25.93,5.13,ishares,priceEarnings
 2026-12-04,us,IVV,27.65,5.36,ishares,priceEarnings
 2026-12-10,us,IVV,27.2,5.27,ishares,priceEarnings
+2026-12-17,us,IVV,25.89,5.1,ishares,priceEarnings
