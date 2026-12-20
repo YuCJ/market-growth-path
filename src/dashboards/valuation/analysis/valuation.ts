@@ -255,6 +255,19 @@ function findStaleSources(
     .filter((candidate) => candidate.ageDays > candidate.limitDays);
 }
 
+/**
+ * Which month the yield averages, e.g. "2026-10 月平均", and for a month still
+ * averaged from daily yields, the last day it includes.
+ */
+export function describeBondPeriod(bond: BondRow): string {
+  const month = `${bond.date.slice(0, 7)} 月平均`;
+  if (!bond.throughDate) {
+    return month;
+  }
+  const [, mm, dd] = bond.throughDate.split("-");
+  return `${month}，暫定至 ${Number(mm)}/${Number(dd)}`;
+}
+
 /** Share of `values` at or below `value`, from 0 to 1. */
 export function percentileRank(values: readonly number[], value: number): number {
   if (values.length === 0) {

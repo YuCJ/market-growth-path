@@ -7,6 +7,7 @@ import {
   MIN_HISTORY_YEARS,
   PERCENTILE_ZONE_BOUNDS,
   ZONE_LABEL,
+  describeBondPeriod,
   evaluateValuation,
   valueAtPercentile,
   type MarketStatus,
@@ -190,7 +191,7 @@ function MarketCard({ status }: { status: MarketStatus }) {
         <Stat
           label={status.bondName ?? "10 年公債"}
           value={status.bond ? formatPercent(status.bond.yieldPercent) : "—"}
-          note={status.bond ? `${status.bond.date.slice(0, 7)} 月平均` : "跨多國，沒有單一公債可比"}
+          note={status.bond ? describeBondPeriod(status.bond) : "跨多國，沒有單一公債可比"}
         />
       </dl>
 

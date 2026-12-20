@@ -5,15 +5,17 @@ import * as XLSX from "xlsx";
 import {
   bondRowsToCsv,
   capeRowsToCsv,
+  dailyYieldsToCsv,
   mergePeRows,
   parseBondCsv,
   parseCapeCsv,
+  parseDailyYieldsCsv,
   parsePeCsv,
   peRowsToCsv,
   type BondRow,
   type PeRow,
 } from "../../src/dashboards/valuation/data/canonical.ts";
-import { parseFredCsv } from "../../src/dashboards/valuation/data/fred.ts";
+import { parseFredObservationsJson, provisionalMonthlyAverages } from "../../src/dashboards/valuation/data/fred.ts";
 import { parseISharesFundamentals } from "../../src/dashboards/valuation/data/ishares.ts";
 import {
   findShillerWorkbookUrl,
@@ -25,7 +27,7 @@ import {
   isharesProductUrl,
   type BondCountry,
 } from "../../src/dashboards/valuation/markets.ts";
-import { loadDotEnv } from "../shared/env.ts";
+import { getRequiredEnv, loadDotEnv } from "../shared/env.ts";
 import { getUtcIsoWeekStartDate } from "../shared/snapshotDate.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -89,10 +91,8 @@ async function main(): Promise<void> {
 
   for (const [country, series] of Object.entries(BOND_SERIES)) {
     await attempt(`FRED ${series.seriesId}`, async () => {
-      const csv = await fetchText(
-        `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${series.seriesId}`,
-      );
-      const rows: BondRow[] = parseFredCsv(csv).map((row) => ({
+      const json = await fetchText(fredObservationsUrl(series.seriesId));
+      const rows: BondRow[] = parseFredObservationsJson(json).map((row) => ({
         date: row.date,
         country: country as BondCountry,
         seriesId: series.seriesId,
@@ -104,6 +104,24 @@ async function main(): Promise<void> {
         bondRowsToCsv(rows),
       );
     });
+
+    const { dailySeriesId } = series;
+    if (dailySeriesId) {
+      await attempt(`FRED ${dailySeriesId}`, async () => {
+        // Only the recent months are needed: OECD's monthly average lags by
+        // one to three months, and older months come from OECD.
+        const start = new Date();
+        start.setUTCMonth(start.getUTCMonth() - 6, 1);
+        const json = await fetchText(
+          fredObservationsUrl(dailySeriesId, start.toISOString().slice(0, 10)),
+        );
+        await writeSnapshotIfChanged(
+          resolve(sourcesDir, "fred", dailySeriesId),
+          snapshotName,
+          dailyYieldsToCsv(parseFredObservationsJson(json)),
+        );
+      });
+    }
   }
 
   await attempt("Shiller CAPE", async () => {
@@ -144,10 +162,30 @@ export async function rebuildCanonical(): Promise<void> {
   }
 
   const bondRows: BondRow[] = [];
-  for (const series of Object.values(BOND_SERIES)) {
+  for (const [country, series] of Object.entries(BOND_SERIES)) {
     const latest = (await readSnapshots(resolve(sourcesDir, "fred", series.seriesId))).at(-1);
-    if (latest) {
-      bondRows.push(...parseBondCsv(latest));
+    if (!latest) {
+      continue;
+    }
+    const monthly = parseBondCsv(latest);
+    bondRows.push(...monthly);
+    const lastMonthly = monthly.at(-1);
+    const latestDaily = series.dailySeriesId
+      ? (await readSnapshots(resolve(sourcesDir, "fred", series.dailySeriesId))).at(-1)
+      : undefined;
+    if (series.dailySeriesId && latestDaily && lastMonthly) {
+      for (const month of provisionalMonthlyAverages(
+        parseDailyYieldsCsv(latestDaily),
+        lastMonthly.date,
+      )) {
+        bondRows.push({
+          date: month.date,
+          country: country as BondCountry,
+          seriesId: series.dailySeriesId,
+          yieldPercent: month.value,
+          throughDate: month.throughDate,
+        });
+      }
     }
   }
   if (bondRows.length > 0) {
@@ -199,6 +237,22 @@ async function readSnapshots(dir: string): Promise<string[]> {
     throw error;
   }
   return Promise.all(names.map((name) => readFile(resolve(dir, name), "utf8")));
+}
+
+/**
+ * The fredgraph.csv download link on fred.stlouisfed.org sits behind a bot
+ * filter that answers scheduled jobs with HTTP 403; the API is the route FRED
+ * offers for programs.
+ */
+function fredObservationsUrl(seriesId: string, observationStart?: string): string {
+  const url = new URL("https://api.stlouisfed.org/fred/series/observations");
+  url.searchParams.set("series_id", seriesId);
+  url.searchParams.set("api_key", getRequiredEnv("FRED_API_KEY"));
+  url.searchParams.set("file_type", "json");
+  if (observationStart) {
+    url.searchParams.set("observation_start", observationStart);
+  }
+  return url.href;
 }
 
 async function fetchText(url: string, headers: Record<string, string> = {}): Promise<string> {

@@ -16,6 +16,11 @@ export type BondRow = {
   country: BondCountry;
   seriesId: string;
   yieldPercent: number;
+  /**
+   * Set only on a provisional month averaged from daily yields: the last day
+   * included. Absent once the official monthly average is published.
+   */
+  throughDate?: string;
 };
 
 export type CapeCanonicalRow = {
@@ -63,8 +68,9 @@ export function bondRowsToCsv(rows: BondRow[]): string {
       yield_percent: row.yieldPercent,
       provider: "fred",
       series_id: row.seriesId,
+      through_date: row.throughDate ?? "",
     })),
-    ["date", "country", "yield_percent", "provider", "series_id"],
+    ["date", "country", "yield_percent", "provider", "series_id", "through_date"],
   );
 }
 
@@ -74,6 +80,22 @@ export function parseBondCsv(csv: string): BondRow[] {
     country: record.country as BondCountry,
     seriesId: record.series_id,
     yieldPercent: requireNumber(record.yield_percent, "yield_percent"),
+    ...(record.through_date ? { throughDate: record.through_date } : {}),
+  }));
+}
+
+/** Daily yields as fetched, kept so the provisional month can be rebuilt. */
+export function dailyYieldsToCsv(rows: readonly { date: string; value: number }[]): string {
+  return toCsv(
+    rows.map((row) => ({ date: row.date, yield_percent: row.value })),
+    ["date", "yield_percent"],
+  );
+}
+
+export function parseDailyYieldsCsv(csv: string): { date: string; value: number }[] {
+  return parseCsvRecords(csv).records.map((record) => ({
+    date: record.date,
+    value: requireNumber(record.yield_percent, "yield_percent"),
   }));
 }
 

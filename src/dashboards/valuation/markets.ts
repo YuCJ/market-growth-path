@@ -73,9 +73,19 @@ export const MARKETS: readonly MarketDefinition[] = [
   },
 ];
 
-/** OECD long-term government bond yields (monthly averages, percent) on FRED. */
-export const BOND_SERIES: Record<BondCountry, { seriesId: string; name: string }> = {
-  us: { seriesId: "IRLTLT01USM156N", name: "美國 10 年公債" },
+/**
+ * OECD long-term government bond yields (monthly averages, percent) on FRED.
+ * OECD publishes a month's average weeks after the month ends; where FRED
+ * also has a daily series (`dailySeriesId`), the months OECD has not
+ * published yet are filled with an average of the daily yields so far, and
+ * replaced once OECD publishes them.
+ */
+export const BOND_SERIES: Record<
+  BondCountry,
+  { seriesId: string; dailySeriesId?: string; name: string }
+> = {
+  // DGS10 is the Treasury 10-year yield the OECD monthly series is averaged from.
+  us: { seriesId: "IRLTLT01USM156N", dailySeriesId: "DGS10", name: "美國 10 年公債" },
   uk: { seriesId: "IRLTLT01GBM156N", name: "英國 10 年公債" },
   japan: { seriesId: "IRLTLT01JPM156N", name: "日本 10 年公債" },
   canada: { seriesId: "IRLTLT01CAM156N", name: "加拿大 10 年公債" },

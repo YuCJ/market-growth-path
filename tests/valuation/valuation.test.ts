@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeBondPeriod,
   evaluateValuation,
   lastPerMonth,
   percentileRank,
   valueAtPercentile,
 } from "../../src/dashboards/valuation/analysis/valuation";
-import { NOW, capeHistory, peRow, sampleData, withHistory } from "./fixtures";
+import { NOW, bondRow, capeHistory, peRow, sampleData, withHistory } from "./fixtures";
 
 const byId = (data: ReturnType<typeof sampleData>) =>
   Object.fromEntries(evaluateValuation(data, NOW).markets.map((status) => [status.market.id, status]));
+
+describe("bond period label", () => {
+  it("names the month, and the last day for a provisional month", () => {
+    expect(describeBondPeriod(bondRow("us", "2026-10-01", 4.1))).toBe("2026-10 月平均");
+    expect(describeBondPeriod({ ...bondRow("us", "2026-12-01", 4.1), throughDate: "2026-12-18" })).toBe(
+      "2026-12 月平均，暫定至 12/18",
+    );
+  });
+});
 
 describe("valuation zones", () => {
   it("judges the US by where CAPE sits in its own history", () => {

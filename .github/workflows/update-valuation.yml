@@ -42,6 +42,7 @@ jobs:
         run: npm run data:valuation:fetch
         env:
           VALUATION_SNAPSHOT_KIND: automated
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
 
       - name: Send valuation alerts
         id: alert

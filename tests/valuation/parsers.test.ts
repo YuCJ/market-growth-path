@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mergePeRows, parsePeCsv, peRowsToCsv } from "../../src/dashboards/valuation/data/canonical";
-import { parseFredCsv } from "../../src/dashboards/valuation/data/fred";
+import { bondRowsToCsv, mergePeRows, parseBondCsv, parsePeCsv, peRowsToCsv } from "../../src/dashboards/valuation/data/canonical";
+import { parseFredObservationsJson, provisionalMonthlyAverages } from "../../src/dashboards/valuation/data/fred";
 import {
   parseArchivedISharesFundamentals,
   parseISharesFundamentals,
@@ -70,18 +70,50 @@ describe("archived iShares page parser", () => {
   });
 });
 
-describe("FRED CSV parser", () => {
+describe("FRED observations parser", () => {
   it("reads observations and skips missing ones", () => {
-    expect(
-      parseFredCsv("observation_date,IRLTLT01GBM156N\n2026-08-01,4.9886\n2026-09-01,.\n2026-10-01,5.3393\n"),
-    ).toEqual([
+    const json = JSON.stringify({
+      observations: [
+        { realtime_start: "2026-12-20", realtime_end: "2026-12-20", date: "2026-08-01", value: "4.9886" },
+        { realtime_start: "2026-12-20", realtime_end: "2026-12-20", date: "2026-09-01", value: "." },
+        { realtime_start: "2026-12-20", realtime_end: "2026-12-20", date: "2026-10-01", value: "5.3393" },
+      ],
+    });
+    expect(parseFredObservationsJson(json)).toEqual([
       { date: "2026-08-01", value: 4.9886 },
       { date: "2026-10-01", value: 5.3393 },
     ]);
   });
 
   it("rejects an unexpected response", () => {
-    expect(() => parseFredCsv("<html></html>")).toThrow(/header/);
+    expect(() => parseFredObservationsJson('{"error_code":400}')).toThrow(/observations/);
+  });
+});
+
+describe("provisional monthly yields", () => {
+  it("averages daily yields only for months after the last published month", () => {
+    const daily = [
+      { date: "2026-10-30", value: 4.0 },
+      { date: "2026-11-03", value: 4.1 },
+      { date: "2026-11-28", value: 4.3 },
+      { date: "2026-12-01", value: 4.2 },
+    ];
+    expect(provisionalMonthlyAverages(daily, "2026-10-01")).toEqual([
+      { date: "2026-11-01", value: 4.2, throughDate: "2026-11-28" },
+      { date: "2026-12-01", value: 4.2, throughDate: "2026-12-01" },
+    ]);
+    expect(provisionalMonthlyAverages(daily, "2026-12-01")).toEqual([]);
+  });
+
+  it("keeps the through date in the canonical CSV only on provisional rows", () => {
+    const rows = [
+      { date: "2026-10-01", country: "us" as const, seriesId: "IRLTLT01USM156N", yieldPercent: 4.1 },
+      { date: "2026-11-01", country: "us" as const, seriesId: "DGS10", yieldPercent: 4.2, throughDate: "2026-11-28" },
+    ];
+    expect(parseBondCsv(bondRowsToCsv(rows))).toEqual(rows);
+    expect(parseBondCsv("date,country,yield_percent,provider,series_id\n2026-10-01,us,4.1,fred,X\n")).toEqual([
+      { date: "2026-10-01", country: "us", seriesId: "X", yieldPercent: 4.1 },
+    ]);
   });
 });
 

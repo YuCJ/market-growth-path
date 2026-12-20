@@ -1,5 +1,6 @@
 import type { MarketId } from "../markets.ts";
 import {
+  describeBondPeriod,
   INSUFFICIENT_HISTORY_LABEL,
   ZONE_LABEL,
   type MarketStatus,
@@ -169,7 +170,7 @@ function formatBondChange(
   const { market } = status;
   const ey = formatPercent(status.earningsYieldPercent);
   const bond = formatPercent(status.bond?.yieldPercent ?? null);
-  const bondLabel = `${status.bondName}（${status.bond?.date.slice(0, 7)} 月平均）`;
+  const bondLabel = `${status.bondName}（${status.bond ? describeBondPeriod(status.bond) : ""}）`;
 
   if (after) {
     return [
