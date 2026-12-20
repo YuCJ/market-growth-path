@@ -883,6 +883,7 @@ date,country,yield_percent,provider,series_id,through_date
 2026-09-01,us,4.99,fred,IRLTLT01USM156N,
 2026-10-01,us,5.13,fred,IRLTLT01USM156N,
 2026-11-01,us,4.97,fred,IRLTLT01USM156N,
+2026-12-01,us,4.9662,fred,DGS10,2026-12-17
 1960-01-01,uk,5.33,fred,IRLTLT01GBM156N,
 1960-02-01,uk,5.4,fred,IRLTLT01GBM156N,
 1960-03-01,uk,5.59,fred,IRLTLT01GBM156N,
@@ -2140,6 +2141,7 @@ date,country,yield_percent,provider,series_id,through_date
 2026-08-01,japan,2.94,fred,IRLTLT01JPM156N,
 2026-09-01,japan,3.05,fred,IRLTLT01JPM156N,
 2026-10-01,japan,2.755,fred,IRLTLT01JPM156N,
+2026-11-01,japan,2.64,fred,IRLTLT01JPM156N,
 1955-01-01,canada,3.2,fred,IRLTLT01CAM156N,
 1955-02-01,canada,3.13,fred,IRLTLT01CAM156N,
 1955-03-01,canada,3.09,fred,IRLTLT01CAM156N,
