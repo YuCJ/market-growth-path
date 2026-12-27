@@ -14,11 +14,11 @@
       "stocksBelowBonds": false
     },
     "japan": {
-      "zone": "pricey",
+      "zone": "extreme",
       "stocksBelowBonds": false
     },
     "canada": {
-      "zone": "pricey",
+      "zone": "extreme",
       "stocksBelowBonds": false
     }
   },
