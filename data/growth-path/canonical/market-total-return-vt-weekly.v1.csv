@@ -963,3 +963,4 @@ date,total_return_index,source_value,provider,symbol,source_field
 2026-12-04,456.371879,149.6845,alpha-vantage,VT,adjusted_close
 2026-12-11,442.002451,144.9715,alpha-vantage,VT,adjusted_close
 2026-12-18,451.967755,148.24,alpha-vantage,VT,adjusted_close
+2026-12-24,460.138786,150.92,alpha-vantage,VT,adjusted_close
